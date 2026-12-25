@@ -69,10 +69,13 @@ router.get('/', async (req, res) => {
       }
     }
 
+    const ALLOWED_SORT_FIELDS = ['date', 'createdAt', 'updatedAt', 'title'];
+    const safeSortBy = ALLOWED_SORT_FIELDS.includes(sortBy) ? sortBy : 'date';
+
     const entries = await prisma.entry.findMany({
       where,
       orderBy: {
-        [sortBy]: order === 'asc' ? 'asc' : 'desc',
+        [safeSortBy]: order === 'asc' ? 'asc' : 'desc',
       },
     });
 
