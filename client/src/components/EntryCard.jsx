@@ -1,23 +1,80 @@
 import React from 'react';
-import { Star, Calendar, Trash2, Edit2, ArrowRight } from 'lucide-react';
-import { getMoodInfo } from '../utils/markdown';
+import { Star, Trash2, Edit2 } from 'lucide-react';
+import { getMoodInfo, stripMarkdown, extractFirstImage } from '../utils/markdown';
 
-export default function EntryCard({ entry, onSelect, onEdit, onDelete, onToggleFavorite }) {
+export default function EntryCard({
+  entry,
+  isSelected = false,
+  compact = false,
+  onSelect,
+  onEdit,
+  onDelete,
+  onToggleFavorite,
+}) {
   const mood = getMoodInfo(entry.mood);
   const entryDate = new Date(entry.date);
+  const plainSnippet = stripMarkdown(entry.content);
+  const thumbUrl = extractFirstImage(entry.content);
 
   const formattedDate = entryDate.toLocaleDateString('en-US', {
-    weekday: 'short',
     month: 'short',
     day: 'numeric',
     year: 'numeric',
   });
 
+  if (compact) {
+    return (
+      <article
+        className={`feed-entry-row ${isSelected ? 'is-selected' : ''}`}
+        style={{ '--mood-color': mood.color }}
+        onClick={() => onSelect(entry)}
+      >
+        <div className="feed-entry-main">
+          <div className="feed-entry-meta">
+            <span className="feed-mood-dot" title={mood.label}>
+              {mood.emoji}
+            </span>
+            <span>{entry.category || 'Personal'}</span>
+            {entry.isFavorite && (
+              <Star size={12} fill="#fbbf24" color="#fbbf24" aria-label="Favorite" />
+            )}
+          </div>
+
+          <h4 className="feed-entry-title">{entry.title}</h4>
+
+          <p className="feed-entry-snippet">{plainSnippet || 'No additional notes'}</p>
+
+          {Array.isArray(entry.tags) && entry.tags.length > 0 && (
+            <div className="feed-entry-tags">
+              {entry.tags.slice(0, 2).map((tag) => (
+                <span key={tag} className="tag-pill">
+                  #{tag}
+                </span>
+              ))}
+              {entry.tags.length > 2 && (
+                <span className="tag-pill">+{entry.tags.length - 2}</span>
+              )}
+            </div>
+          )}
+        </div>
+
+        {thumbUrl && (
+          <div className="feed-entry-thumb">
+            <img src={thumbUrl} alt="" loading="lazy" />
+          </div>
+        )}
+      </article>
+    );
+  }
+
   return (
-    <article className="entry-card" onClick={() => onSelect(entry)}>
+    <article
+      className={`entry-card entry-card-enter ${isSelected ? 'is-selected' : ''}`}
+      style={{ '--mood-color': mood.color }}
+      onClick={() => onSelect(entry)}
+    >
       <div className="entry-card-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-          {/* Mood Badge */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           <div
             className="mood-badge"
             style={{
@@ -30,36 +87,30 @@ export default function EntryCard({ entry, onSelect, onEdit, onDelete, onToggleF
             <span>{mood.label}</span>
           </div>
 
-          {/* Category */}
           {entry.category && (
             <span className="badge" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-secondary)' }}>
               {entry.category}
             </span>
           )}
 
-          {/* Date */}
-          <div className="entry-card-meta">
-            <Calendar size={13} />
-            <span>{formattedDate}</span>
-          </div>
+          <span className="entry-card-meta">{formattedDate}</span>
         </div>
 
-        {/* Favorite & Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }} onClick={(e) => e.stopPropagation()}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.2rem' }} onClick={(e) => e.stopPropagation()}>
           <button
             className="btn btn-ghost btn-icon btn-sm"
             onClick={() => onToggleFavorite(entry.id)}
             title={entry.isFavorite ? 'Remove from favorites' : 'Mark as favorite'}
             style={{ color: entry.isFavorite ? '#fbbf24' : 'var(--text-muted)' }}
           >
-            <Star size={16} fill={entry.isFavorite ? '#fbbf24' : 'none'} />
+            <Star size={15} fill={entry.isFavorite ? '#fbbf24' : 'none'} />
           </button>
           <button
             className="btn btn-ghost btn-icon btn-sm"
             onClick={() => onEdit(entry)}
             title="Edit Entry"
           >
-            <Edit2 size={15} />
+            <Edit2 size={14} />
           </button>
           <button
             className="btn btn-ghost btn-icon btn-sm"
@@ -67,47 +118,23 @@ export default function EntryCard({ entry, onSelect, onEdit, onDelete, onToggleF
             title="Delete Entry"
             style={{ color: 'var(--danger)' }}
           >
-            <Trash2 size={15} />
+            <Trash2 size={14} />
           </button>
         </div>
       </div>
 
-      {/* Title */}
       <h3 className="entry-card-title">{entry.title}</h3>
+      <p className="entry-card-snippet">{plainSnippet}</p>
 
-      {/* Snippet */}
-      <p className="entry-card-snippet">{entry.content}</p>
-
-      {/* Tags & Read more */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'auto', paddingTop: '0.5rem' }}>
+      {Array.isArray(entry.tags) && entry.tags.length > 0 && (
         <div className="entry-card-tags">
-          {Array.isArray(entry.tags) &&
-            entry.tags.slice(0, 4).map((tag) => (
-              <span key={tag} className="tag-pill">
-                #{tag}
-              </span>
-            ))}
-          {Array.isArray(entry.tags) && entry.tags.length > 4 && (
-            <span className="tag-pill" style={{ opacity: 0.7 }}>
-              +{entry.tags.length - 4} more
+          {entry.tags.slice(0, 4).map((tag) => (
+            <span key={tag} className="tag-pill">
+              #{tag}
             </span>
-          )}
+          ))}
         </div>
-
-        <span
-          style={{
-            fontSize: '0.8125rem',
-            fontWeight: 600,
-            color: 'var(--accent)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.2rem',
-          }}
-        >
-          Read <ArrowRight size={13} />
-        </span>
-      </div>
+      )}
     </article>
   );
 }
-

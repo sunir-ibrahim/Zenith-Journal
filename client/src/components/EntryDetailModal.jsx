@@ -85,7 +85,7 @@ export default function EntryDetailModal({ entry, onClose, onEdit, onDelete, onT
 
         {/* Content Body */}
         <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.3 }}>
+          <h1 className="entry-detail-title">
             {entry.title}
           </h1>
 

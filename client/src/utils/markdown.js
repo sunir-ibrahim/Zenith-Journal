@@ -1,3 +1,27 @@
+const SAFE_IMAGE_URL = /^(https?:\/\/|data:image\/(png|jpe?g|gif|webp|avif);base64,)/i;
+
+export function extractFirstImage(text) {
+  if (!text) return null;
+  const match = text.match(/!\[([^\]]*)\]\(([^)\s]+)\)/);
+  if (!match) return null;
+  const url = match[2];
+  return SAFE_IMAGE_URL.test(url) ? url : null;
+}
+
+export function stripMarkdown(text) {
+  if (!text) return '';
+  return text
+    .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^>\s?/gm, '')
+    .replace(/[*_~]+/g, '')
+    .replace(/^\s*[-*]\s+/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 // Lightweight markdown parser for rich journal rendering
 export function renderMarkdown(text) {
   if (!text) return '';
@@ -13,6 +37,12 @@ export function renderMarkdown(text) {
     return `<pre><code>${code.trim()}</code></pre>`;
   });
 
+  // Images (![alt](url))
+  html = html.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (match, alt, url) => {
+    if (!SAFE_IMAGE_URL.test(url)) return '';
+    return `<figure class="md-figure"><img src="${url}" alt="${alt}" loading="lazy" /></figure>`;
+  });
+
   // Inline code (`code`)
   html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
 
@@ -22,7 +52,7 @@ export function renderMarkdown(text) {
   html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
 
   // Blockquotes (> Quote)
-  html = html.replace(/^\> (.*$)/gim, '<blockquote>$1</blockquote>');
+  html = html.replace(/^&gt;\s?(.*$)/gim, '<blockquote>$1</blockquote>');
 
   // Bold (**bold**) & Italic (*italic*)
   html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
@@ -36,7 +66,6 @@ export function renderMarkdown(text) {
   // Bullet list items (* item or - item)
   html = html.replace(/^\s*[-*]\s+(.*)$/gim, '<li>$1</li>');
   html = html.replace(/(<li>.*<\/li>)/gims, '<ul>$1</ul>');
-  // Clean nested duplicate <ul> tags
   html = html.replace(/<\/ul>\s*<ul>/g, '');
 
   // Line breaks & paragraphs
@@ -50,6 +79,7 @@ export function renderMarkdown(text) {
         para.startsWith('<pre>') ||
         para.startsWith('<ul>') ||
         para.startsWith('<blockquote>') ||
+        para.startsWith('<figure') ||
         para.startsWith('<hr')
       ) {
         return para;
@@ -76,4 +106,3 @@ export const MOODS = [
 export function getMoodInfo(moodId) {
   return MOODS.find((m) => m.id === moodId) || MOODS.find((m) => m.id === 'neutral');
 }
-

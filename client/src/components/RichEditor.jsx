@@ -16,7 +16,9 @@ import {
   Folder,
   Eye,
   Edit3,
-  Check,
+  Columns2,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { MOODS, renderMarkdown } from '../utils/markdown';
 
@@ -29,7 +31,8 @@ export default function RichEditor({ isOpen, onClose, onSave, initialData = null
   const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [tags, setTags] = useState([]);
   const [tagInput, setTagInput] = useState('');
-  const [activeTab, setActiveTab] = useState('write'); // 'write' or 'preview'
+  const [activeTab, setActiveTab] = useState('write'); // 'write', 'split', or 'preview'
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -59,6 +62,7 @@ export default function RichEditor({ isOpen, onClose, onSave, initialData = null
     }
     setError('');
     setActiveTab('write');
+    setIsFullscreen(false);
   }, [initialData, isOpen]);
 
   if (!isOpen) return null;
@@ -135,8 +139,8 @@ export default function RichEditor({ isOpen, onClose, onSave, initialData = null
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div
-        className="modal-content rich-editor-modal"
-        style={{ maxWidth: '850px' }}
+        className={`modal-content rich-editor-modal ${isFullscreen ? 'is-fullscreen' : ''}`}
+        style={{ maxWidth: '880px' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -162,7 +166,15 @@ export default function RichEditor({ isOpen, onClose, onSave, initialData = null
             </button>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon btn-sm"
+              onClick={() => setIsFullscreen((prev) => !prev)}
+              title={isFullscreen ? 'Exit Focus Mode' : 'Focus Mode'}
+            >
+              {isFullscreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+            </button>
             <button className="btn btn-ghost btn-icon btn-sm" onClick={onClose}>
               <X size={20} />
             </button>
@@ -392,7 +404,7 @@ export default function RichEditor({ isOpen, onClose, onSave, initialData = null
               </button>
             </div>
 
-            {/* Write vs Preview Tabs */}
+            {/* Write / Split / Preview Tabs */}
             <div
               style={{
                 display: 'flex',
@@ -412,6 +424,15 @@ export default function RichEditor({ isOpen, onClose, onSave, initialData = null
               </button>
               <button
                 type="button"
+                className={`btn btn-sm editor-split-tab ${activeTab === 'split' ? 'btn-primary' : 'btn-ghost'}`}
+                style={{ padding: '0.25rem 0.65rem', fontSize: '0.75rem' }}
+                onClick={() => setActiveTab('split')}
+              >
+                <Columns2 size={13} />
+                <span>Split</span>
+              </button>
+              <button
+                type="button"
                 className={`btn btn-sm ${activeTab === 'preview' ? 'btn-primary' : 'btn-ghost'}`}
                 style={{ padding: '0.25rem 0.65rem', fontSize: '0.75rem' }}
                 onClick={() => setActiveTab('preview')}
@@ -422,30 +443,28 @@ export default function RichEditor({ isOpen, onClose, onSave, initialData = null
             </div>
           </div>
 
-          {/* Editor / Preview Area */}
-          <div style={{ flex: 1, minHeight: '260px', display: 'flex', flexDirection: 'column' }}>
-            {activeTab === 'write' ? (
+          {/* Editor / Split / Preview Area */}
+          {activeTab === 'split' ? (
+            <div className="editor-split-pane">
               <textarea
                 ref={textareaRef}
                 className="input-field"
-                placeholder="What is on your mind today? Write freely, document your milestones, reflect on lessons..."
+                placeholder="Write Markdown on the left..."
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 style={{
-                  flex: 1,
                   resize: 'none',
                   minHeight: '260px',
+                  height: '100%',
                   fontFamily: 'inherit',
-                  fontSize: '1rem',
+                  fontSize: '0.95rem',
                   lineHeight: '1.7',
                   padding: '1rem',
                 }}
               />
-            ) : (
               <div
                 className="markdown-preview"
                 style={{
-                  flex: 1,
                   padding: '1rem',
                   background: 'var(--bg-secondary)',
                   border: '1px solid var(--border-color)',
@@ -457,11 +476,51 @@ export default function RichEditor({ isOpen, onClose, onSave, initialData = null
                   __html:
                     content.trim()
                       ? renderMarkdown(content)
-                      : '<p style="color:var(--text-muted);font-style:italic;">No content to preview yet. Switch to Write mode to type.</p>',
+                      : '<p style="color:var(--text-muted);font-style:italic;">Live Markdown preview appears here...</p>',
                 }}
               />
-            )}
-          </div>
+            </div>
+          ) : (
+            <div style={{ flex: 1, minHeight: '260px', display: 'flex', flexDirection: 'column' }}>
+              {activeTab === 'write' ? (
+                <textarea
+                  ref={textareaRef}
+                  className="input-field"
+                  placeholder="What is on your mind today? Write freely, document your milestones, reflect on lessons..."
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  style={{
+                    flex: 1,
+                    resize: 'none',
+                    minHeight: '260px',
+                    fontFamily: 'inherit',
+                    fontSize: '1rem',
+                    lineHeight: '1.7',
+                    padding: '1rem',
+                  }}
+                />
+              ) : (
+                <div
+                  className="markdown-preview"
+                  style={{
+                    flex: 1,
+                    padding: '1rem',
+                    background: 'var(--bg-secondary)',
+                    border: '1px solid var(--border-color)',
+                    borderRadius: 'var(--radius-md)',
+                    overflowY: 'auto',
+                    minHeight: '260px',
+                  }}
+                  dangerouslySetInnerHTML={{
+                    __html:
+                      content.trim()
+                        ? renderMarkdown(content)
+                        : '<p style="color:var(--text-muted);font-style:italic;">No content to preview yet. Switch to Write mode to type.</p>',
+                  }}
+                />
+              )}
+            </div>
+          )}
 
           {/* Tags Input */}
           <div>
